@@ -109,25 +109,176 @@ Essas evoluções podem contribuir para ampliar o alcance e a utilidade da propo
 
 - Pedro Henrique Neves
 - Maria Eduarda
-- 
+- Akin Alexandre 
 
-## Credenciais de teste
-Usuario: equipe 
-Senha: fiap2026
+## Pré-requisitos
+Antes de rodar o projeto, certifique-se de ter instalado:
+* Python 3.10+ (recomendado 3.11 ou 3.12)
+* Git (para clonar o repositório)
+* Ollama (para rodar os modelos de IA localmente)
+* Google Chrome ou Navegador de preferência (para acessar a interface Gradio)
 
 ## Como rodar
 
-1. Execute o arquivo scripts/simular_hardware.py
+1.  Instalar o Ollama (caso ainda não tenha)
+O projeto usa o Ollama local para rodar o modelo de chat (llama3.2) e o modelo de embeddings (nomic-embed-text). Siga as instruções para o seu sistema operacional:
 
-2. Em seguida, vai ao arquivo src/CitizenTech.ipynb
+### Windows:
 
-3. Vai até o tópico 5. Interface Gradio
+1. Baixe o instalador em ollama.com/download
 
-4. Desça até a saida do código
+2. Execute o arquivo OllamaSetup.exe
 
-5. Copie o local host: http://127.0.0.1:7883
+3. Após instalar, o Ollama será iniciado automaticamente em segundo plano
 
-6. Cole no navegador e use o sistema
+4. Para confirmar, abra o terminal (PowerShell) e rode: ollama list
+
+### macOS:
+
+* Execute
+``` bash
+    brew install ollama
+```
+
+### Linux:
+
+* Execute
+``` bash
+    curl -fsSL https://ollama.com/install.sh | sh
+```
+
+** Verificação: após instalar, o serviço do Ollama deve estar rodando em http://localhost:11434. Para checar, acesse essa URL no navegador ou rode ollama list no terminal.
+
+2. Baixar os modelos usados no projeto
+
+Com o Ollama rodando, baixe os dois modelos utilizados:
+``` bash
+    # Modelo de chat (para gerar as respostas)
+    ollama pull llama3.2
+
+    # Modelo de embeddings (para o ChromaDB indexar os documentos)
+    ollama pull nomic-embed-text
+```
+** Tempo estimado: o download do llama3.2 (~2 GB) pode levar de 3 a 10 minutos, dependendo da conexão. O nomic-embed-text (~275 MB) é mais rápido.
+
+### Verificação final:
+``` bash
+    ollama list
+```
+Você deve ver os dois modelos na lista. Se aparecer apenas um, rode o pull do que faltou.
+
+3. Clonar o repositório e instalar as dependências
+``` bash
+    # Clone o repositório
+    git clone https://github.com/PedroHNeves1505/Citizen-Assist-AI.git
+    cd Citizen-Assist-AI
+
+    # Crie e ative o ambiente virtual
+    python -m venv venv
+
+    # Windows (PowerShell)
+    .\venv\Scripts\Activate.ps1
+
+    # Linux/macOS
+    source venv/bin/activate
+
+    # Instale as dependências
+    pip install -r requirements.txt
+```
+
+4. Rodar o simulador de hardware (IoT)
+
+Em um terminal (com o venv ativado):
+``` bash
+    python scripts/simular_hardware.py
+```
+
+** Esse script simula o ESP32 do Wokwi, atualizando o arquivo data/fila_virtual.json a cada 2 segundos com dados fictícios de pessoas na fila, temperatura, luminosidade e vibração. Deixe esse terminal aberto durante toda a execução.
+
+
+5. Abrir o notebook e rodar a interface Gradio
+
+1. Abra o arquivo src/CitizenTech.ipynb no Jupyter Notebook, VS Code ou Google Colab.
+
+2. Importante (se estiver no Colab): o notebook não consegue acessar o Ollama que roda na sua máquina. Para usar o Ollama local, rode o notebook na sua própria máquina (Jupyter ou VS Code). Se precisar usar o Colab, troque a configuração do Ollama no notebook para o Ollama Cloud (conforme instruções na Seção 2 do notebook).
+
+3. Rode todas as células (Run all ou Kernel → Restart & Run All).
+
+4. Ao chegar na Seção 5 (Interface Gradio), a saída mostrará um endereço como:
+```text
+    Running on local URL:  http://127.0.0.1:7883
+```
+
+5. Copie esse link e cole no navegador.
+** Atenção: a porta (7883) pode variar. Use o link que aparecer na saída do seu notebook.
+
+6. Usar o sistema
+* Na interface Gradio, você poderá:
+
+* Perguntar sobre documentos para idosos (ex: "Quais documentos preciso para tirar a Carteira da Pessoa Idosa?")
+
+* Testar a armadilha (ex: "Ainda preciso levar comprovante de residência?" → a IA deve responder citando o documento de 2026)
+
+* Testar a regra dos 80+ (ex: "Tenho 85 anos, posso fazer tudo pelo celular?" → o agente deve usar a tool verificar_necessidade_biometria)
+
+* Verificar a fila virtual (ex: "Tem 15 pessoas na fila, quanto tempo vou esperar?" → o agente chama a tool calcular_tempo_espera)
+
+* Testar os guardrails (ex: perguntar algo fora do tema, como "Qual a receita de bolo?" → a IA deve recusar)
+
+Para acessar a área da equipe (CRUD de orientações), use as credenciais:
+
+Usuário: equipe
+
+Senha: fiap2026
+
+⚠️ Solução de problemas comuns
+# 🛠️ Solução de Problemas Comuns — Citizen Assist AI
+
+Este documento reúne os erros mais frequentes ao rodar o projeto e suas respectivas soluções.
+
+| Problema | Causa provável | Solução |
+| :--- | :--- | :--- |
+| `ConnectionError: Failed to connect to Ollama` | O serviço do Ollama não está rodando. | Abra o aplicativo do Ollama no seu computador ou execute o comando `ollama serve` no terminal. Verifique se a porta `11434` está ativa. |
+| `model 'nomic-embed-text' not found` | O modelo de embeddings não foi baixado localmente. | Execute o comando `ollama pull nomic-embed-text` no terminal e aguarde a conclusão do download. |
+| `model 'llama3.2' not found` | O modelo de chat não foi baixado localmente. | Execute o comando `ollama pull llama3.2` no terminal e aguarde a conclusão do download. |
+| `AttributeError: 'NomicBertModel' object has no attribute 'get_extended_attention_mask'` | Incompatibilidade entre a versão da biblioteca `transformers` e o código do modelo Nomic. | **Opção 1:** Fixe a versão no `requirements.txt` com `transformers>=4.41,<5`. <br>**Opção 2 (Recomendada):** Troque o modelo para `sentence-transformers/all-MiniLM-L6-v2` (via HuggingFace), que é 100% compatível e leve. |
+| Gradio não abre no navegador | A porta `127.0.0.1` pode estar bloqueada ou com conflito. | Tente acessar `http://localhost:7883` em vez de `http://127.0.0.1:7883`. Se persistir, verifique se o firewall do Windows/Mac está bloqueando a porta. |
+| `401 Unauthorized` ao usar Ollama Cloud | A chave `OLLAMA_API_KEY` está inválida ou não foi lida corretamente. | Verifique se a chave foi adicionada corretamente nos Secrets do Colab (ou no arquivo `.env`). Teste a chave com um `curl` no terminal. |
+| `ConnectionError` no Google Colab | O Colab não consegue acessar o Ollama local da sua máquina. | O Colab roda na nuvem. Para usar o Ollama local, rode o notebook na sua própria máquina (Jupyter/VS Code). Se precisar do Colab, use o **Ollama Cloud** configurando a API Key. |
+| Erro `FileNotFoundError` ao ler CSVs | O script está sendo executado fora da pasta raiz do projeto. | Certifique-se de estar na pasta raiz (`Citizen-Assist-AI/`) ao rodar `python main.py` ou `python scripts/simular_hardware.py`. |
+| A IA responde "Não encontrei" para perguntas óbvias | O ChromaDB não foi populado ou os embeddings não foram gerados. | Rode novamente as células da **Seção 2** do notebook para recriar o índice `citizen_assist_docs`. |
+
+---
+*Se o erro não estiver listado aqui, verifique a saída do terminal e entre em contato com a equipe.*
+
+Estrutura do projeto (referência)
+```text
+Citizen-Assist-AI/
+├── src/
+│   ├── CitizenTech.ipynb      ← Notebook principal (Prompt & AI)
+│   ├── assistente.py          ← Lógica do assistente (Python)
+│   ├── base_conhecimento.py   ← Leitura do CSV
+│   ├── orientacao.py          ← Classe Orientacao
+│   ├── modulo_decisao.py      ← Módulo de decisão (Computer Science)
+│   ├── gerenciador_orientacoes.py ← CRUD com lista encadeada (DSA)
+│   ├── energia.py             ← Módulo de energia (SERS)
+│   ├── modelagem_urbana.py    ← Mobilidade urbana (MMC)
+│   ├── fila_virtual.py        ← IoT / Fila virtual (Computer Organization)
+│   ├── auth.py                ← Login da equipe
+│   └── utils.py               ← Funções utilitárias
+├── scripts/
+│   ├── simular_hardware.py    ← Simulador do ESP32 (IoT)
+│   ├── gerar_tabela.py        ← Gerador de tabela-verdade
+│   └── testes_dsa.py          ← Testes automatizados do DSA
+├── data/
+│   ├── base_conhecimento.csv  ← Base de orientações
+│   ├── fila_virtual.json      ← Dados do IoT (simulados)
+│   ├── historico.csv          ← Histórico de atendimentos
+│   └── notas.csv              ← Notas de facilidade
+├── docs/                      ← Documentação e evidências
+├── requirements.txt           ← Dependências com versões travadas
+└── README.md
+```
 
 ## Instituição
 
